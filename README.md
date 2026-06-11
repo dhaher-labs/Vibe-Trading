@@ -1,3 +1,9 @@
+> **:fork_and_knife: This is a FORK of [HKUDS/Vibe-Trading](https://github.com/HKUDS/Vibe-Trading)**
+> The original project is maintained by the [HKUDS](https://github.com/HKUDS) team.
+> This fork may contain additional enhancements, visualizations, and modifications.
+
+[![Fork of HKUDS/Vibe-Trading](https://img.shields.io/badge/FORK-HKUDS%2FVibe--Trading-blue?style=for-the-badge&logo=github)](https://github.com/HKUDS/Vibe-Trading)
+
 <p align="center">
   <b>English</b> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_ar.md">العربية</a>
 </p>
@@ -1005,6 +1011,315 @@ tool names unique. Rename the server in agent config if you want a different pre
 | Surfaces | tools only (resources and prompts excluded in v1) |
 | Hot reload | not supported — restart the process to pick up config changes |
 | Swarm path | MCP tools are not available inside Swarm worker registries in v1 |
+
+---
+
+## 📊 Architecture Visualizations
+
+### Agent-Loop Architecture
+
+The core ReAct agent loop with skill registry, memory, and tool batching:
+
+```mermaid
+flowchart TB
+    subgraph Input["💬 User Input"]
+        U1["Natural Language Prompt"]
+        U2["Uploaded Document"]
+        U3["CLI Command"]
+    end
+
+    subgraph AgentCore["🧠 ReAct Agent Loop"]
+        L1["Context Builder<br/>System Prompt + Auto-Recall"]
+        L2["5-Layer Compression<br/>+ Read/Write Tool Batching"]
+        L3["LLM Reasoning<br/>Provider Abstraction"]
+        L4["Tool Execution<br/>31 Auto-Discovered Tools"]
+        L5["Observation Processing"]
+        L1 --> L2 --> L3 --> L4 --> L5
+        L5 -->|"Loop"| L2
+    end
+
+    subgraph SkillRegistry["📚 Skill Registry"]
+        S1["77 Finance Skills<br/>8 Categories"]
+        S2["User-Created Skills<br/>CRUD via Tools"]
+        S3["OpenSpace Skills<br/>Self-Evolving"]
+    end
+
+    subgraph Memory["💾 Persistent Memory"]
+        M1["Cross-Session Memory<br/>~/.vibe-trading/memory/"]
+        M2["Session Search<br/>FTS5 Index"]
+        M3["Decision Trace<br/>Execution Replay"]
+    end
+
+    subgraph Output["📤 Output"]
+        O1["Strategy Code"]
+        O2["Backtest Results"]
+        O3["Reports + Exports"]
+        O4["Pine Script / TDX / MT5"]
+    end
+
+    Input --> AgentCore
+    SkillRegistry --> L1
+    Memory --> L1
+    AgentCore --> Output
+    L5 -->|"Save"| Memory
+
+    style Input fill:#e8f4fd,stroke:#2196f3,color:#000
+    style AgentCore fill:#fff3e0,stroke:#ff9800,color:#000
+    style SkillRegistry fill:#f3e5f5,stroke:#7b1fa2,color:#000
+    style Memory fill:#e0f2f1,stroke:#009688,color:#000
+    style Output fill:#e8f5e9,stroke:#4caf50,color:#000
+```
+
+### Skills System
+
+77 finance skills organized across 8 categories:
+
+```mermaid
+flowchart LR
+    subgraph DataSkills["📊 Data Source 7"]
+        DS1[data-routing]
+        DS2[tushare]
+        DS3[yfinance]
+        DS4[okx-market]
+        DS5[akshare]
+        DS6[mootdx]
+        DS7[ccxt]
+    end
+
+    subgraph StrategySkills["🎯 Strategy 17"]
+        ST1[strategy-generate]
+        ST2[cross-market-strategy]
+        ST3[technical-basic]
+        ST4[candlestick]
+        ST5[ichimoku]
+        ST6[elliott-wave]
+        ST7[smc]
+        ST8[multi-factor]
+        ST9[ml-strategy]
+    end
+
+    subgraph AnalysisSkills["🔬 Analysis 17"]
+        AS1[factor-research]
+        AS2[macro-analysis]
+        AS3[global-macro]
+        AS4[valuation-model]
+        AS5[earnings-forecast]
+    end
+
+    subgraph AssetSkills["💰 Asset Class 9"]
+        AC1[options-strategy]
+        AC2[convertible-bond]
+        AC3[etf-analysis]
+        AC4[asset-allocation]
+    end
+
+    subgraph CryptoSkills["₿ Crypto 7"]
+        CR1[perp-funding-basis]
+        CR2[liquidation-heatmap]
+        CR3[stablecoin-flow]
+        CR4[defi-yield]
+    end
+
+    subgraph FlowSkills["📈 Flow 7"]
+        FL1[hk-connect-flow]
+        FL2[us-etf-flow]
+        FL3[edgar-sec-filings]
+    end
+
+    subgraph ToolSkills["🔧 Tool 11"]
+        TL1[backtest-diagnose]
+        TL2[report-generate]
+        TL3[pine-script]
+        TL4[alpha-zoo]
+    end
+
+    subgraph RiskSkills["🛡️ Risk 1"]
+        RK1[ashare-pre-st-filter]
+    end
+
+    DataSkills --> Core["🧠 Agent Core"]
+    StrategySkills --> Core
+    AnalysisSkills --> Core
+    AssetSkills --> Core
+    CryptoSkills --> Core
+    FlowSkills --> Core
+    ToolSkills --> Core
+    RiskSkills --> Core
+
+    style DataSkills fill:#e3f2fd,stroke:#1976d2,color:#000
+    style StrategySkills fill:#fff3e0,stroke:#ff9800,color:#000
+    style AnalysisSkills fill:#fce4ec,stroke:#e91e63,color:#000
+    style AssetSkills fill:#e8f5e9,stroke:#4caf50,color:#000
+    style CryptoSkills fill:#f3e5f5,stroke:#7b1fa2,color:#000
+    style FlowSkills fill:#e0f2f1,stroke:#009688,color:#000
+    style ToolSkills fill:#fff8e1,stroke:#f57f17,color:#000
+    style RiskSkills fill:#ffebee,stroke:#c62828,color:#000
+    style Core fill:#e8eaf6,stroke:#3f51b5,color:#000
+```
+
+### Swarm Orchestration
+
+Multi-agent team execution with DAG-based worker coordination:
+
+```mermaid
+flowchart TB
+    subgraph Trigger["🚀 Swarm Trigger"]
+        T1["CLI: /swarm run preset"]
+        T2["API: POST /swarm/runs"]
+        T3["MCP: run_swarm tool"]
+    end
+
+    subgraph Runtime["⚙️ Swarm Runtime"]
+        R1["Load Preset YAML<br/>29 Presets Available"]
+        R2["Parse DAG<br/>Task Dependencies"]
+        R3["Schedule Workers<br/>Parallel + Sequential"]
+        R4["Live SSE Streaming<br/>Progress Events"]
+        R1 --> R2 --> R3 --> R4
+    end
+
+    subgraph Workers["👥 Worker Agents"]
+        W1["Worker 1<br/>Research Task"]
+        W2["Worker 2<br/>Analysis Task"]
+        W3["Worker N<br/>Review Task"]
+    end
+
+    subgraph Grounding["🌍 Grounding Layer"]
+        G1["Market Data<br/>A-shares / HK / US / Crypto"]
+        G2["Document Store<br/>PDF / CSV / Web"]
+        G3["Memory Recall<br/>Cross-Session Context"]
+    end
+
+    subgraph Store["💾 Result Store"]
+        S1["Swarm History<br/>Run Details + Artifacts"]
+        S2["Reconcile + Retry<br/>Failed Tasks"]
+        S3["Consolidated Report"]
+    end
+
+    Trigger --> Runtime
+    Runtime --> Workers
+    Workers --> Grounding
+    Workers --> Store
+
+    style Trigger fill:#e8f4fd,stroke:#2196f3,color:#000
+    style Runtime fill:#fff3e0,stroke:#ff9800,color:#000
+    style Workers fill:#fce4ec,stroke:#e91e63,color:#000
+    style Grounding fill:#e0f2f1,stroke:#009688,color:#000
+    style Store fill:#e8f5e9,stroke:#4caf50,color:#000
+```
+
+### Factor Zoo Map
+
+452 pre-built quant alphas across 4 zoos with one-line bench:
+
+```mermaid
+flowchart TB
+    subgraph AlphaZoos["🧬 Alpha Zoos"]
+        subgraph Qlib["Qlib158"]
+            Q1["154 Alphas"]
+            Q2["Microsoft Qlib Alpha158"]
+            Q3["Apache-2.0 License"]
+        end
+
+        subgraph Alpha101["Alpha101"]
+            A1["101 Alphas"]
+            A2["Kakushadze 2015"]
+            A3["arXiv:1601.00991"]
+        end
+
+        subgraph GTJA["GTJA191"]
+            G1["191 Alphas"]
+            G2["Guotai Junan 2014"]
+            G3["Short-Period Factors"]
+        end
+
+        subgraph Academic["Academic"]
+            AC1["6 Alphas"]
+            AC2["Fama-French 5"]
+            AC3["Carhart Momentum"]
+        end
+    end
+
+    subgraph Engine["⚙️ Bench Engine"]
+        E1["AST Purity Gate"]
+        E2["Lookahead Sentinel Test<br/>300-Row Validation"]
+        E3["pytest-socket Network Kill-Switch"]
+        E1 --> E2 --> E3
+    end
+
+    subgraph Output["📊 Bench Output"]
+        O1["IC + IR Scores"]
+        O2["Alive / Reversed / Dead Categorisation"]
+        O3["Cross-Sectional Signal"]
+        O4["Multi-Factor Composition"]
+    end
+
+    AlphaZoos --> Engine --> Output
+
+    style Qlib fill:#e3f2fd,stroke:#1976d2,color:#000
+    style Alpha101 fill:#fff3e0,stroke:#ff9800,color:#000
+    style GTJA fill:#fce4ec,stroke:#e91e63,color:#000
+    style Academic fill:#f3e5f5,stroke:#7b1fa2,color:#000
+    style Engine fill:#e0f2f1,stroke:#009688,color:#000
+    style Output fill:#e8f5e9,stroke:#4caf50,color:#000
+```
+
+### Backtesting Engine Architecture
+
+7 engines + composite cross-market engine + options portfolio:
+
+```mermaid
+flowchart LR
+    subgraph Sources["📥 Data Loaders"]
+        SL1[tushare]
+        SL2[yfinance]
+        SL3[okx]
+        SL4[akshare]
+        SL5[mootdx]
+        SL6[ccxt]
+        SL7[futu]
+    end
+
+    subgraph Registry["🔄 Registry + Fallback"]
+        RG1["Auto-Fallback Chains<br/>source=auto"]
+        RG2["DataLoader Protocol<br/>Duck-Typed"]
+    end
+
+    subgraph Engines["⚙️ Backtest Engines"]
+        E1["A-Share Engine"]
+        E2["US Equity Engine"]
+        E3["HK Equity Engine"]
+        E4["Crypto Engine"]
+        E5["Futures Engine"]
+        E6["Options Engine"]
+        E7["Fund Engine"]
+        E8["Composite<br/>Cross-Market"]
+        E9["Options Portfolio"]
+    end
+
+    subgraph Optimizers["📐 Portfolio Optimizers"]
+        O1["MVO<br/>Mean-Variance"]
+        O2["Equal Volatility"]
+        O3["Max Diversification"]
+        O4["Risk Parity"]
+    end
+
+    subgraph Validation["✅ Validation"]
+        V1["Monte Carlo"]
+        V2["Bootstrap"]
+        V3["Walk-Forward"]
+        V4["Run Cards"]
+    end
+
+    Sources --> Registry --> Engines
+    Engines --> Optimizers
+    Engines --> Validation
+
+    style Sources fill:#e3f2fd,stroke:#1976d2,color:#000
+    style Registry fill:#e0f2f1,stroke:#009688,color:#000
+    style Engines fill:#fff3e0,stroke:#ff9800,color:#000
+    style Optimizers fill:#f3e5f5,stroke:#7b1fa2,color:#000
+    style Validation fill:#e8f5e9,stroke:#4caf50,color:#000
+```
 
 ---
 
