@@ -1,4 +1,3 @@
-<img src="docs/banner.png" width="100%">
 
 <!-- CAPSULE-RENDER HEADER -->
 <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:4a148c,50:6a1b9a,100:8e24aa&height=220&section=header&text=Vibe-Trading&fontSize=42&fontColor=ffffff&animation=fadeIn&fontAlignY=30&desc=Your%20Personal%20Trading%20Agent&descSize=16&descColor=e1bee7&descAlignY=50" />
@@ -31,7 +30,7 @@
 </div>
 
 <p align="center">
-  <b>English</b> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_ar.md">العربية</a>
+  <b>English</b> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_ar.md">العربية</a>
 </p>
 
 ---
@@ -61,7 +60,7 @@ Shadow Account starts from your own trading records instead of a generic strateg
 
 | Step | Agent output |
 |------|--------------|
-| **1. Read your journal** | Parses broker exports from 同花顺, 东方财富, 富途, and generic CSV formats. |
+| **1. Read your journal** | Parses broker exports from THS, EastMoney, Futu, and generic CSV formats. |
 | **2. Profile your behavior** | Holding days, win rate, PnL ratio, drawdown, disposition effect, overtrading, momentum chasing, and anchoring checks. |
 | **3. Extract your rules** | Turns recurring entries/exits into an explicit strategy profile instead of a hand-wavy summary. |
 | **4. Run the shadow** | Backtests the extracted rules and highlights rule breaks, early exits, missed signals, and alternative trade paths. |
