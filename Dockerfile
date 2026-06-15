@@ -12,7 +12,7 @@ RUN npm run build
 # ============================================================================
 # Stage 2: Python runtime
 # ============================================================================
-FROM python:3.11-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 LABEL org.opencontainers.image.title="Vibe-Trading" \
     org.opencontainers.image.description="Natural-language finance research AI agent with backtesting" \
